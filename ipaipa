@@ -1,0 +1,63 @@
+name: Build Unsigned IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Initialize Capacitor Project
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/ios
+          npx cap init "Pure Lyfe Labs" "com.purelyfelabs.app" --web-dir www
+          mkdir -p www && echo "<h1>Loading...</h1>" > www/index.html
+
+      - name: Point Capacitor to Base44 URL
+        run: |
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "com.purelyfelabs.app",
+            "appName": "Pure Lyfe Labs",
+            "webDir": "www",
+            "server": {
+              "url": "https://base44.app",
+              "cleartext": true
+            }
+          }
+          EOF
+
+      - name: Add iOS Platform
+        run: npx cap add ios
+
+      - name: Build Unsigned .app
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package into .ipa
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -r unsigned-app.ipa Payload
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-ipa
+          path: unsigned-app.ipa
