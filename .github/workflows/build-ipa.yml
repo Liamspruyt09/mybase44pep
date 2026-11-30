@@ -13,12 +13,12 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Initialize Capacitor Project
         run: |
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/ios
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/ios@6
           npx cap init "Pure Lyfe Labs" "com.purelyfelabs.app" --web-dir www
           mkdir -p www && echo "<h1>Loading...</h1>" > www/index.html
 
@@ -41,7 +41,7 @@ jobs:
 
       - name: Build Unsigned .app
         run: |
-          xcodebuild -project ios/App/App.xcodeproj \
+          xcodebuild -workspace ios/App/App.xcworkspace \
             -scheme App \
             -configuration Release \
             -sdk iphoneos \
